@@ -1,0 +1,111 @@
+USB TESTING - PORTABLE TEAM HANDOFF
+
+Hardware requirement: XIAO nRF52840 Sense with a working on-board IMU.
+Initial bring-up used a standard board without the sensor, so live detection
+and phone notifications still require hardware testing on a Sense board.
+
+HOW IT WORKS
+104 Hz sensor configuration; latest six-axis burst read every 62500 us (16 Hz).
+Acceleration is in g, gyro in degrees/second. The detector uses acceleration
+only; gyro is logged for future analysis. No axis remapping is assumed.
+64-sample rolling window, decision every 16 samples, three consecutive
+positive decisions required. Earliest flag ~6 seconds after reset.
+Linear detrending and Hann-windowed frequency analysis match Python.
+This is experimental simulated-motion detection, not validated seizure detection.
+
+IMPORTANT SAMPLING LIMIT
+The current 104-to-16 Hz latest-value reading has no dedicated anti-alias
+resampling filter. Sensor update timing is asynchronous, and frequencies above
+8 Hz can fold into the detector band. Initial low-speed tests evaluate bring-up,
+not calibrated transfer of UEA performance. Before stronger performance claims,
+implement and validate high-rate capture plus anti-alias filtering/resampling
+against saved high-rate data, or retrain with a validated acquisition pipeline.
+UEA axis mapping/units and physical board placement still need validation.
+
+SETUP (WINDOWS, MACOS OR LINUX)
+Open the repository folder in PlatformIO. Use a XIAO nRF52840 Sense; the standard
+board has no IMU. An external IMU would require wiring/firmware changes.
+The board package URL is pinned in platformio.ini so no local package alias
+is needed. Upload and monitor ports are auto-detected by PlatformIO.
+If several boards are connected, select a port or use pio run -t upload
+--upload-port PORT. Use pio device list to see available devices.
+
+Install Python 3.10+ and the optional laptop tools dependencies:
+  python -m pip install -r tools/requirements.txt
+On systems where the command is python3, use python3 for these examples.
+These dependencies are for recording/analysis only; firmware builds without them.
+
+TEST STEPS
+1. Connect the Sense board with a USB-C data cable. Secure the board, avoid
+   shorts and leave cable slack. Start with stillness and gentle movements.
+2. Build and upload using PlatformIO. The bootloader and runtime serial ports
+   may differ; list devices again after upload if needed.
+3. Close Serial Monitor; the recorder needs exclusive use of the serial port.
+4. From the repository folder:
+   python tools/record.py --label sitting --seconds 30
+   Recorder auto-detects one running XIAO. To choose explicitly:
+   python tools/record.py --port PORT --label sitting --seconds 30
+   Replace PORT with your listed device, e.g. COM5 on Windows,
+   /dev/ttyACM0 on Linux, or /dev/cu.usbmodem... on macOS.
+   Alternative port listing: python -m serial.tools.list_ports -v
+   On Linux, serial-port permissions may need your system's dialout/uucp group.
+5. Wait for the reset acknowledgement and Recording prompt before beginning.
+   Each session gets its own CSV, log and JSON under recordings/.
+6. Repeat for standing, walking, everyday hand movements and gentle
+   simulated_rhythmic movement. Labels describe actions, not diagnoses.
+7. Plot and compare the capture with Python:
+   python tools/review_capture.py "recordings/NAME.csv"
+   This writes NAME.png and NAME.review.json next to the recording.
+   Neither review nor recording requires UEA data or a separate analysis folder.
+
+LED AND BLUETOOTH
+Red LED blinks quickly on a suspected movement event and remains latched
+until three negative checks. Slow red blink with ERROR means IMU init failed.
+No LED activity alone does not prove the sensor works: inspect USB output.
+BLE name SynapSense-Test, Nordic UART Service. A connected/subscribed phone
+receives SUSPECTED_MOTION on event start. No continuous BLE raw-data stream;
+no delivery guarantee or offline event history. BLE behavior needs phone testing.
+
+USB FORMAT
+# lines are startup/errors/reset/event text. D lines contain CSV telemetry.
+Column definitions appear in the startup header and tools/record.py FIELDS.
+ready means at least one complete window since reset; checked means this row
+computed a new window. Other feature values are held between window checks.
+positive is the most recent window decision; active requires three consecutive
+positive windows. event is a one-row event-start pulse, distinct from LED latch.
+R over USB empties detector history and restarts sequence numbering.
+Errors, clipping or >5ms scheduling lateness reset history. I2C failures never
+feed a zero/partial sample into the classifier. A slow or absent laptop cannot
+block sensor sampling: queued USB lines can be dropped, counted in telemetry.
+Raw CSV includes host timestamps, activity labels and board microsecond times.
+Board microsecond timestamps wrap approximately every 71.6 minutes; review
+handles one wrap per sample interval. Board resets/gaps invalidate replay.
+
+VERIFICATION (OPTIONAL; NO BOARD REQUIRED)
+The portable C++ rules matched Python on all 275 UEA clips / 2475 windows.
+Build the desktop replay tool with a C++11 compiler:
+  g++ -O2 -std=c++11 -I include tools/replay.cpp -o tools/replay
+On Windows, use -o tools/replay.exe instead. On macOS, clang++ can replace g++.
+Run built-in stationary/periodic/reset checks without downloading any data:
+  python tools/check_port.py
+To repeat the full UEA comparison, download Epilepsy.zip separately and pass it:
+  python tools/check_port.py --dataset "/path/to/Epilepsy.zip"
+For an alternate binary location, add --executable "/path/to/replay".
+Saved rules and the Python reference are included in tools/; model fitting is
+not required to build, record, review or verify the firmware.
+Dataset source: https://www.timeseriesclassification.com/description.php?Dataset=Epilepsy
+Download: https://www.timeseriesclassification.com/aeon-toolkit/Epilepsy.zip
+Original data publication: Villar et al., Generalized Models for the
+Classification of Abnormal Movements in Daily Life and its Applicability to
+Epilepsy Convulsion Recognition, International Journal of Neural Systems, 2016.
+The rules were fitted using the official training split of simulated activities.
+Dataset/model evaluation details: training-only four-fold clip validation,
+class-balanced tree, depth 3, minimum 12 windows per leaf, persistence 3 checks.
+Reused test benchmark: 30/34 simulated seizures caught, 3/104 other clips flagged.
+Overlapping windows inherit clip labels; participant IDs are unavailable.
+
+WHAT THIS DOES NOT PROVE
+Agreement with Python checks the port, not clinical accuracy. Daily activities
+and independent seizure data are still required. Initial sessions may show
+false flags; preserve them and their labels rather than tuning on each test.
+No commits or pushes. Test recordings and executable builds are git-ignored.

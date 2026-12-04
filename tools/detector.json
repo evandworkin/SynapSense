@@ -1,0 +1,106 @@
+{
+  "sample_rate_hz": 16,
+  "window_samples": 64,
+  "stride_samples": 16,
+  "consecutive": 3,
+  "features": [
+    "strength",
+    "jerk_rms",
+    "dominant_hz",
+    "spectral_concentration",
+    "axis_dominance",
+    "magnitude_std",
+    "high_band_fraction",
+    "autocorrelation",
+    "principal_motion_fraction"
+  ],
+  "tree": {
+    "predict": true,
+    "positive_windows": 306,
+    "windows": 1233,
+    "feature": "high_band_fraction",
+    "threshold": 0.4138996026288003,
+    "left": {
+      "predict": false,
+      "positive_windows": 34,
+      "windows": 841,
+      "feature": "dominant_hz",
+      "threshold": 0.875,
+      "left": {
+        "predict": true,
+        "positive_windows": 31,
+        "windows": 105,
+        "feature": "high_band_fraction",
+        "threshold": 0.09963342977411338,
+        "left": {
+          "predict": false,
+          "positive_windows": 6,
+          "windows": 73
+        },
+        "right": {
+          "predict": true,
+          "positive_windows": 25,
+          "windows": 32
+        }
+      },
+      "right": {
+        "predict": false,
+        "positive_windows": 3,
+        "windows": 736,
+        "feature": "autocorrelation",
+        "threshold": 0.6415959276866805,
+        "left": {
+          "predict": false,
+          "positive_windows": 3,
+          "windows": 151
+        },
+        "right": {
+          "predict": false,
+          "positive_windows": 0,
+          "windows": 585
+        }
+      }
+    },
+    "right": {
+      "predict": true,
+      "positive_windows": 272,
+      "windows": 392,
+      "feature": "axis_dominance",
+      "threshold": 0.5443277571310933,
+      "left": {
+        "predict": false,
+        "positive_windows": 11,
+        "windows": 73,
+        "feature": "autocorrelation",
+        "threshold": 0.8397165264488295,
+        "left": {
+          "predict": true,
+          "positive_windows": 11,
+          "windows": 16
+        },
+        "right": {
+          "predict": false,
+          "positive_windows": 0,
+          "windows": 57
+        }
+      },
+      "right": {
+        "predict": true,
+        "positive_windows": 261,
+        "windows": 319,
+        "feature": "dominant_hz",
+        "threshold": 3.125,
+        "left": {
+          "predict": false,
+          "positive_windows": 16,
+          "windows": 66
+        },
+        "right": {
+          "predict": true,
+          "positive_windows": 245,
+          "windows": 253
+        }
+      }
+    }
+  }
+}

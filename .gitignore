@@ -3,3 +3,11 @@
 .vscode/c_cpp_properties.json
 .vscode/launch.json
 .vscode/ipch
+
+recordings/
+tools/*.exe
+tools/__pycache__/
+tools/replay
+tools/hardware_status.json
+tools/port_check.json
+.venv/
