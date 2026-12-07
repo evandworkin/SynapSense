@@ -1,6 +1,7 @@
 #include <Arduino.h>
 #include <LSM6DS3.h> // For internal IMU
 #include <bluefruit.h> // For BLE
+#include <arduinoFFT.h> // For FFT
 
 /*
 SyanpSense: wrist-mounted seizure detection device
@@ -27,6 +28,14 @@ void connect_callback(uint16_t conn_handle) {
 void disconnect_callback(uint16_t conn_handle, uint8_t reason) {
   Serial.println("BLE disconnected!");
 }
+
+// -------------------------- init FFT --------------------------
+const uint16_t SAMPLES = 256;
+const float SAMPLING_FREQ = 8000.0f;
+const uint32_t SAMPLING_PERIOD_US = (uint32_t) (1e6*SAMPLES/SAMPLING_FREQ);
+
+float vReal[SAMPLES], vImag[SAMPLES];
+ArduinoFFT<float> FFT = ArduinoFFT<float>(vReal, vImag, SAMPLES, SAMPLING_FREQ);
 
 
 // interrupt handler for data collection
@@ -68,32 +77,31 @@ void setup() {
 }
 
 void loop() {
-  // /*
   //Accelerometer
   float ax = imu.readFloatAccelX();
   float ay = imu.readFloatAccelY();
   float az = imu.readFloatAccelZ();
   
-  Serial.print(">ax:");
-  Serial.println(ax, 4);
-  Serial.print(">ay:");
-  Serial.println(ay, 4);
-  Serial.print(">az:");
-  Serial.println(az, 4);
+  // Serial.print(">ax:");
+  // Serial.println(ax, 4);
+  // Serial.print(">ay:");
+  // Serial.println(ay, 4);
+  // Serial.print(">az:");
+  // Serial.println(az, 4);
   
   //Gyroscope
   float gx = imu.readFloatGyroX();
   float gy = imu.readFloatGyroY();
   float gz = imu.readFloatGyroZ();
-  Serial.print(">gx: ");
-  Serial.println(gx, 4);
-  Serial.print(">gy: ");
-  Serial.println(gy, 4);
-  Serial.print(">gz: ");
-  Serial.println(gz, 4);
+  // Serial.print(">gx: ");
+  // Serial.println(gx, 4);
+  // Serial.print(">gy: ");
+  // Serial.println(gy, 4);
+  // Serial.print(">gz: ");
+  // Serial.println(gz, 4);
 
+  // TODO make the measurement timing more robust
   delay(1000 / imu.settings.accelSampleRate);
-  // */
 
   while (bleuart.available()) {
     int c = bleuart.read();
@@ -106,5 +114,5 @@ void loop() {
     int c = Serial.read();
     bleuart.write(c);
   }
-  delay(1);
+  delay(1000);
 }
