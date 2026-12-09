@@ -51,8 +51,11 @@ void setup() {
   } else {
     Serial.println("Device OK!");
   }
-  imu.settings.accelSampleRate = 10;
-  imu.settings.gyroSampleRate = imu.settings.accelSampleRate;
+  imu.settings.accelEnabled = 1;        // enable acceleometer
+  imu.settings.accelFifoEnabled = 1;    // enable FIFO
+  imu.settings.accelFifoDecimation = 1; // keep every sample
+  imu.settings.accelSampleRate = 10;    // Data sample rate
+  imu.settings.gyroEnabled = 0;         // disable gyro
 
   // -------------------------- init BLE --------------------------
   Bluefruit.begin();
