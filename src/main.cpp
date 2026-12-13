@@ -19,8 +19,12 @@ Gathering data:
 - If that exceeds a theshold and persists that way for a while, a seizure is declared
 
 Updates:
-- No status: onboard LED is green
-- Warning: onboard LED is yellow, 
+- No status: onboard LED is green, BLE sends 0x00
+- Warning: onboard LED is yellow, BLE sends 0x01
+- Alert: onboard LED is red, BLE sends 0x02
+
+Once the board is alerted, it stays in that state until the board is reset
+If the board is warned, it will return to normal if the ryhtmic motion stops
 */
 
 // -------------------------- init LED --------------------------
@@ -52,18 +56,22 @@ ArduinoFFT<float> FFT = ArduinoFFT<float>(vReal, vImag, FFT_SAMPLES, SAMPLE_RATE
 
 // -------------------------- detection params --------------------------
 const float POWER_RATIO_THRESHOLD = 0.5;
-const float POWER_TOTAL_THRESHOLD = 1000; // empiracally found
-const int WARN_THRESHOLD = 8; // 5 detection intervals, ~6 seconds
-const int ALERT_THRESHOLD = 16; // 10 detection intervals, ~12 seconds
+const float POWER_TOTAL_THRESHOLD = 400; // empiracally found
+const int WARN_THRESHOLD = 8; // 8 detection intervals, ~10 seconds
+const int ALERT_THRESHOLD = 16; // 16 detection intervals, ~20 seconds
+const int LOW_FREQ = 2;
+const int HIGH_FREQ = 12;
 
 float total_power, band_power, power_ratio;
 int persistence = 0;  // how many windows we have been detecting a seizure
-bool warn = false, alert = false; 
+bool warned = false, alerted = false; 
 
-const float MAG_THRESHOLD = 25; // empiracally found
+int lower_band_bin, higher_band_bin;
+
+const float MAG_THRESHOLD = 15; // empiracally found
 float major_freq, major_mag; // frequency and magnitude of major peak
 
-const uint32_t HEIGHTENDED_COOLDOWN = 3000; // How long a heightened state lasts once triggered
+const uint32_t HEIGHTENDED_COOLDOWN = 30000; // How long a heightened state lasts once triggered
 uint32_t heightened_since = 0;
 bool heightened = false; // if heightened, halve the persistence thresholds
 
@@ -171,15 +179,16 @@ void loop() {
     // Analyze FFT
     // Fs = 208 Hz, N = 512
     // Bin i corresponds to i * Fs/N = i * 0.40625
-    // We want [4Hz, 12Hz], which is bins [10, 30]
     // Total band goes up to 104Hz, which is bin 256
     total_power = computePower(vReal, 0, 256);
-    band_power = computePower(vReal, 10, 30);
+    lower_band_bin = (int) (LOW_FREQ * FFT_SAMPLES / SAMPLE_RATE);
+    higher_band_bin = (int) (HIGH_FREQ * FFT_SAMPLES / SAMPLE_RATE);
+    band_power = computePower(vReal, LOW_FREQ * FFT_SAMPLES / SAMPLE_RATE, HIGH_FREQ * FFT_SAMPLES / SAMPLE_RATE);
     power_ratio = band_power / total_power;
 
     // Check major peak for if we're heightened
     FFT.majorPeak(&major_freq, &major_mag);
-    if (major_freq >= 4 && major_freq <= 12 && major_mag > MAG_THRESHOLD) {
+    if (major_freq >= LOW_FREQ && major_freq <= HIGH_FREQ && major_mag > MAG_THRESHOLD) {
       heightened = true;
       heightened_since = millis();
     } else if (heightened && ((millis() - heightened_since) > HEIGHTENDED_COOLDOWN)) {
@@ -193,8 +202,12 @@ void loop() {
     else persistence = (persistence > 0) ? persistence - 1 : 0;
 
     // depending on persistence, communicate the state
-    if (persistence * (heightened ? 2 : 1) > ALERT_THRESHOLD) setStatus(ALERTED);
-    else if (persistence * (heightened ? 2 : 1) > WARN_THRESHOLD) setStatus(WARNED);
+    if (persistence * (heightened ? 2 : 1) > ALERT_THRESHOLD) alerted = true;
+    else if (persistence * (heightened ? 2 : 1) > WARN_THRESHOLD) warned = true;
+    else warned = false; // reset warned if no seizure is detected. Nothing resets alerted excpet a full board reset
+
+    if (alerted) setStatus(ALERTED);
+    else if (warned) setStatus(WARNED);
     else setStatus(NORMAL);
   }
 }
