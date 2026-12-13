@@ -40,8 +40,7 @@ Detection scheme:
 2. Keep track of how long we are above that threshold (persistence)
 3. If the major peak of the FFT is within that band and above a
     threshold, go on higher alert (lower presistence threshold)
-4. If we drop below the power ratio threshold, reset
-5. 
+4. If we drop below the power ratio threshold, decrement persistence
 */
 
 // -------------------------- init IMU --------------------------
@@ -61,8 +60,8 @@ ArduinoFFT<float> FFT = ArduinoFFT<float>(vReal, vImag, FFT_SAMPLES, SAMPLE_RATE
 
 // -------------------------- detection params --------------------------
 const float POWER_RATIO_THRESHOLD = 0.5;
-const int WARN_THRESHOLD = 5; // 5 detection intervals, ~6 seconds
-const int ALERT_THRESHOLD = 10; // 10 detection intervals, ~12 seconds
+const int WARN_THRESHOLD = 8; // 5 detection intervals, ~6 seconds
+const int ALERT_THRESHOLD = 16; // 10 detection intervals, ~12 seconds
 
 float total_power, band_power, power_ratio;
 int persistence = 0;  // how many windows we have been detecting a seizure
