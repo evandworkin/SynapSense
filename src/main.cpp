@@ -4,6 +4,9 @@
 #include <arduinoFFT.h> // For FFT
 
 /*
+Project by:
+Nick T. (nt2684), Evan D. (emd9494), Bill L. (bl3650)
+
 SyanpSense: wrist-mounted seizure detection device
 
 Workflow:
